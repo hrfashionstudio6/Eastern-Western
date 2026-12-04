@@ -1,5 +1,5 @@
 import { discountPercent } from "../shared/unstitched-offer.js";
-import { stitchingOptions } from "../shared/stitching.js";
+import { availableStitchingOptions, stitchingOptions } from "../shared/stitching.js";
 import { whatsappLink } from "../shared/storefront.js";
 import { useEffect, useRef, useState } from "react";
 import { formatPKR, priceAmount } from "../shared/money.js";
@@ -32,13 +32,14 @@ export function articlePrice(product, stitching, variant) {
 
 export default function ArticleDetails({ product, onAddToCart, contactUrl = whatsappLink() }) {
   const variants = Array.isArray(product.variants) ? product.variants : [];
+  const options = availableStitchingOptions(product);
   const first = variants[0];
   const initialColor = String(first?.color || "").trim();
   const initialSizes = [...new Set(variants.filter(variant => !initialColor || String(variant.color || "").trim() === initialColor).flatMap(variant => splitSizes(variant.size)))];
   const [selection, setSelection] = useState(() => ({ color: initialColor, size: initialSizes.length === 1 ? initialSizes[0] : "" }));
   const [stitching, setStitching] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get("stitching");
-    return stitchingOptions.find((option) => option === requested) || stitchingOptions[0];
+    return options.find((option) => option === requested) || options[0] || stitchingOptions[0];
   });
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
@@ -57,7 +58,6 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
   const discount = oldPrice > priceAmount(price) ? Math.round((1 - priceAmount(price) / oldPrice) * 100) : 0;
   const fabric = variant?.material || product.fabric || "";
   const sections = descriptionSections(product[7]);
-  // The article's colours lead its details, as listed in the product sheet.
   const productDetails = [colors.length && "Colour: " + colors.join(", "), sections.details].filter(Boolean).join("\n\n");
   const care = product.care || sections.care;
   const gallery = [...new Set([product[5], product[6], ...(product.media || []), ...variants.map(variant => variant.image)].filter(Boolean))];
@@ -123,12 +123,12 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
           return <button type="button" className="pdp-color-choice" key={color} aria-label={"Colour option " + (colorIndex + 1) + ": " + color} aria-pressed={selection.color === color} disabled={!available} onClick={() => selectColor(color)}><ColourName value={color} />{selection.color === color && <span className="pdp-color-check" aria-hidden="true">✓</span>}</button>;
         })}</div></fieldset>}
 
-        <fieldset className="pdp-option pdp-stitching">
+        {options.length > 1 && <fieldset className="pdp-option pdp-stitching">
           <legend>Stitching</legend>
           <div className="pdp-sizes">
-            {stitchingOptions.map((option) => <button type="button" key={option} aria-pressed={stitching === option} onClick={() => setStitching(option)}><StitchingOptionLabel product={product} option={option} variant={variant} /></button>)}
+            {options.map((option) => <button type="button" key={option} aria-pressed={stitching === option} onClick={() => setStitching(option)}><StitchingOptionLabel product={product} option={option} variant={variant} /></button>)}
           </div>
-        </fieldset>
+        </fieldset>}
         {sizes.length > 0 && <fieldset className="pdp-option"><legend>Size {selection.size && <span>— {selection.size}</span>}</legend><div className="pdp-sizes">{sizes.map(size => {
           const available = matchingVariant(variants, selection.color, size, product) >= 0;
           return <button type="button" key={size} aria-pressed={selection.size === size} disabled={!available} onClick={() => selectSize(size)}>{size}</button>;
