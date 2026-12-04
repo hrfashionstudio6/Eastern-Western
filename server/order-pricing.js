@@ -1,5 +1,5 @@
 import { fixedListingPrices } from "../shared/unstitched-offer.js";
-import { stitchingOptions } from "../shared/stitching.js";
+import { stitchingOptions, supportsStitching } from "../shared/stitching.js";
 
 // Prices, names and photos come from the saved article, never from the browser.
 export function priceOrderItems(items, findProduct) {
@@ -14,7 +14,13 @@ export function priceOrderItems(items, findProduct) {
     const color = String(item.color || "");
     const variants = Array.isArray(product.variants) ? product.variants : [];
     const variant = variants.find((entry) => sku && entry.sku === sku) || variants.find((entry) => color && entry.color === color);
-    const offer = fixedListingPrices(product, item.stitching);
+    const stitching = stitchingOptions.includes(item.stitching) ? item.stitching : "Unstitch";
+    if (!supportsStitching(product, stitching)) {
+      const error = new Error(`This article is not available as ${stitching.toLowerCase()}. Please update your cart.`);
+      error.status = 400;
+      throw error;
+    }
+    const offer = fixedListingPrices(product, stitching);
     return {
       slug: product.slug,
       ...(stitchingOptions.includes(item.stitching) ? { stitching: item.stitching } : {}),

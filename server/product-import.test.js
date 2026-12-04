@@ -14,6 +14,18 @@ test('groups size rows into one draft product, sums inventory and leaves photos 
   assert.equal(products[0].price,'PKR 5500');
   assert.equal(products[0].status,'draft');
   assert.equal(products[0].image,'');
+  assert.equal(products[0].stitchingAvailability,'Both');
+});
+test('imports explicit stitching availability and requires repeated product rows to agree', () => {
+  const { products, errors } = prepareProductImport([importHeaders, row({'Stitching availability':'Unstitch only'}), row({Size:'L','Stitching availability':'Unstitch only'})]);
+  assert.deepEqual(errors, []);
+  assert.equal(products[0].stitchingAvailability, 'Unstitch only');
+  const mismatch = prepareProductImport([importHeaders, row({'Stitching availability':'Stitch only'}), row({Size:'L','Stitching availability':'Unstitch only'})]);
+  assert.ok(mismatch.errors.some(error => error.includes('Keep stitchingAvailability')));
+});
+test('rejects invalid stitching availability values', () => {
+  const { errors } = prepareProductImport([importHeaders, row({'Stitching availability':'Sometimes'})]);
+  assert.ok(errors.some(error => error.includes('Stitching availability must be')));
 });
 test('reports incorrect category, negative price, fractional stock and invalid status with row numbers', () => {
   const {errors} = prepareProductImport([importHeaders,row({Category:'bad','Price (PKR)':'-1','Stock / Pieces':'2.5',Status:'yes'})]);
@@ -31,4 +43,3 @@ test('blank rows are ignored, missing headings and large files are rejected', ()
   assert.throws(()=>prepareProductImport([['Name'],row()]),/Missing heading/);
   assert.throws(()=>prepareProductImport(Array(1002).fill([])),/1,000 rows/);
 });
-
