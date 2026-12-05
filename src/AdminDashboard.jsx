@@ -11,6 +11,7 @@ import { formatPKR } from "../shared/money.js";
 import { productLabels, productSubcategories, productSubcategory } from "../shared/product-labels.js";
 import { parseSizeChart } from "../shared/size-chart.js";
 import { deliveredOrders, orderRevenue } from "../shared/order-revenue.js";
+import { normalizeProductVisibility, normalizeVariantVisibility, visibilityOptions } from "../shared/product-visibility.js";
 
 const tabs = ["Overview", "Listings", "Orders", "Site Editor", "Settings"];
 const tabIcons = {
@@ -45,7 +46,7 @@ const sectionIcons = {
   footer: "M4 17h16M4 7h16M6 7v10m12-10v10",
 };
 const productCategories = ["UNSTITCHED NEW IN", "READY TO WEAR", "FABRIC NEW IN", "Men's Wear", "Women's Wear", "Children's Wear"];
-const blankProduct = { tag: "New", isNew: true, bestSeller: false, name: "", slug: "", category: "READY TO WEAR", subcategory: "EW Prints", sku: "", price: "", oldPrice: "", image: "", hoverImage: "", mediaText: "", tagsText: "", variants: [], description: "", fabric: "", care: "", shippingTime: "", sizeChart: "", sizeChartImage: "", sizeChartTable: null, stock: 0, status: "published", featured: false, sortOrder: 0 };
+const blankProduct = { tag: "New", isNew: true, bestSeller: false, name: "", slug: "", category: "READY TO WEAR", subcategory: "EW Prints", sku: "", price: "", oldPrice: "", image: "", hoverImage: "", mediaText: "", tagsText: "", variants: [], description: "", fabric: "", care: "", shippingTime: "", sizeChart: "", sizeChartImage: "", sizeChartTable: null, stock: 0, status: "published", featured: false, sortOrder: 0, visibility: normalizeProductVisibility() };
 const blankBlog = { category: "Style Guide", title: "", slug: "", excerpt: "", readTime: "5 min read", date: "", image: "", body: "", status: "published", sortOrder: 0 };
 const siteEditorSections = [
   { id: "offerBar", label: "Offer bar", page: "/", hash: "offer-bar" },
@@ -97,9 +98,10 @@ function productToForm(product) {
     unstitchPricing: priceFields("Unstitch"),
     stitchPricing: priceFields("Stitch"),
     subcategory: productSubcategory(product),
+    visibility: normalizeProductVisibility(product.visibility),
     mediaText: (product.media || []).filter((image) => image !== product.image && image !== product.hoverImage).join("\n"),
     tagsText: (product.tags || []).join(", "),
-    variants: (product.variants || []).map((variant) => ({ ...variant })),
+    variants: (product.variants || []).map((variant) => ({ ...variant, visibility: normalizeVariantVisibility(variant.visibility) })),
   };
 }
 
@@ -804,13 +806,14 @@ export default function AdminDashboard() {
             <form className="admin-form listing-form" onSubmit={saveProduct}>
               <fieldset className="listing-section">
                 <legend>Product details</legend>
-                <ListingField label="Product name / Naam"><input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} placeholder="e.g. Embroidered 3-Piece Suit" /></ListingField>
-                <ListingField label="Product code (optional)"><input value={productForm.sku || ""} onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })} placeholder="e.g. EW-001" /></ListingField>
-                <ListingField label="Category / Kis qisam ka product?"><select value={productForm.category} onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}>{productCategories.map((x) => <option key={x} value={x}>{({ "UNSTITCHED NEW IN": "Unstitched", "READY TO WEAR": "Ready to Wear", "FABRIC NEW IN": "Fabric" })[x] || x}</option>)}</select></ListingField>
-                <ListingField label="Type / Print ya Embroidered?"><select value={productSubcategory(productForm)} onChange={(e) => setProductForm({ ...productForm, subcategory: e.target.value })}>{productSubcategories.map((x) => <option key={x}>{x}</option>)}</select></ListingField>
+                <ProductVisibilityField field="productName" label="Product name / Naam" productForm={productForm} setProductForm={setProductForm}><input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} placeholder="e.g. Embroidered 3-Piece Suit" /></ProductVisibilityField>
+                <ProductVisibilityField field="productCode" label="Product code (optional)" productForm={productForm} setProductForm={setProductForm}><input value={productForm.sku || ""} onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })} placeholder="e.g. EW-001" /></ProductVisibilityField>
+                <ProductVisibilityField field="category" label="Category / Kis qisam ka product?" productForm={productForm} setProductForm={setProductForm}><select value={productForm.category} onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}>{productCategories.map((x) => <option key={x} value={x}>{({ "UNSTITCHED NEW IN": "Unstitched", "READY TO WEAR": "Ready to Wear", "FABRIC NEW IN": "Fabric" })[x] || x}</option>)}</select></ProductVisibilityField>
+                <ProductVisibilityField field="productType" label="Product type / Print ya Embroidered?" productForm={productForm} setProductForm={setProductForm}><select value={productSubcategory(productForm)} onChange={(e) => setProductForm({ ...productForm, subcategory: e.target.value })}>{productSubcategories.map((x) => <option key={x}>{x}</option>)}</select></ProductVisibilityField>
                 {[["unstitchPricing", "Unstitch"], ["stitchPricing", "Stitch"]].flatMap(([key, label]) =>
-                  [["regularPrice", "regular price"], ["price", "offer price"]].map(([field, title]) => (
-                    <ListingField key={key + field} label={label + " " + title + " (PKR)"}>
+                  [["regularPrice", "regular price"], ["price", "offer price"]].map(([field, title]) => {
+                    const visibilityField = `${key === "stitchPricing" ? "stitched" : "unstitched"}${field === "regularPrice" ? "RegularPrice" : "OfferPrice"}`;
+                    return <ProductVisibilityField key={key + field} field={visibilityField} label={label + " " + title + " (PKR)"} productForm={productForm} setProductForm={setProductForm}>
                       <input type="number" min={field === "price" ? "0.01" : "0"} step="0.01" required={field === "price"}
                         value={productForm[key]?.[field] ?? ""}
                         onChange={(event) => {
@@ -820,27 +823,29 @@ export default function AdminDashboard() {
                             [key]: { price: "", regularPrice: "", ...current[key], [field]: value },
                           }));
                         }} />
-                    </ListingField>
-                  ))
+                    </ProductVisibilityField>;
+                  })
                 )}
-                <ListingField label="Available pieces / Kitne pieces hain?"><input type="number" min="0" value={productForm.stock} onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })} /></ListingField>
-                <ListingField label="Product details / Kya shamil hai?" wide><textarea rows="3" value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} placeholder="e.g. Khaddar 3-piece suit: shirt, trouser aur dupatta. Embroidered front." /></ListingField>
+                <ProductVisibilityField field="availablePieces" label="Available pieces / Kitne pieces hain?" productForm={productForm} setProductForm={setProductForm}><input type="number" min="0" value={productForm.stock} onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })} /></ProductVisibilityField>
+                <ProductVisibilityField field="productDetails" label="Product details / Kya shamil hai?" wide productForm={productForm} setProductForm={setProductForm}><textarea rows="3" value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} placeholder="e.g. Khaddar 3-piece suit: shirt, trouser aur dupatta. Embroidered front." /></ProductVisibilityField>
               </fieldset>
               <fieldset className="listing-section">
                 <legend>Article detail information (optional)</legend>
-                {[["fabric", "Fabric / Kapra"], ["shippingTime", "Shipping time / Delivery ka waqt"], ["care", "Care instructions / Dhulai ki hidayat"], ["sizeChart", "Size chart / Naap"]].map(([field, label]) => <ListingField key={field} label={label} wide={field === "care" || field === "sizeChart"}><textarea rows="2" value={productForm[field] || ""} onChange={(e) => setProductForm({ ...productForm, [field]: e.target.value })} placeholder="Optional - khaali ho to site par nahi dikhega" /></ListingField>)}
+                <div className="listing-visibility-pair"><span>Article detail information</span><ProductVisibilityControl field="articleDetailInformation" label="Article detail information" productForm={productForm} setProductForm={setProductForm} /></div>
+                {[['fabric', 'Fabric / Kapra', 'articleFabric'], ['shippingTime', 'Shipping time / Delivery ka waqt', 'shippingTime'], ['care', 'Care instructions / Dhulai ki hidayat', 'careInstructions'], ['sizeChart', 'Size chart / Naap', 'sizeChartText']].map(([field, label, visibilityField]) => <ProductVisibilityField key={field} field={visibilityField} label={label} wide={field === 'care' || field === 'sizeChart'} productForm={productForm} setProductForm={setProductForm}><textarea rows="2" value={productForm[field] || ""} onChange={(e) => setProductForm({ ...productForm, [field]: e.target.value })} placeholder="Optional - khaali ho to site par nahi dikhega" /></ProductVisibilityField>)}
               </fieldset>
               <fieldset className="listing-section">
                 <legend>Product photos</legend>
                 <div className="listing-photo listing-size-chart"><span>Size chart (Excel)<small>Upload the Eastern Western size chart .xlsx — shown as a table from the "Size chart" button</small></span>
                   {productForm.sizeChartTable?.sections?.length ? <p>{productForm.sizeChartTable.sections.map((section) => `${section.title} (${section.rows.length} rows)`).join(" · ")} <button type="button" onClick={() => setProductForm({ ...productForm, sizeChartTable: null })}>Remove</button></p> : <p>No size chart table yet.</p>}
                   <input type="file" accept=".xlsx" aria-label="Upload size chart Excel file" onChange={(event) => { readSizeChartFile(event.target.files?.[0]); event.target.value = ""; }} />
+                  <ProductVisibilityControl field="sizeChartExcel" label="Size chart Excel file" productForm={productForm} setProductForm={setProductForm} />
                 </div>
-                <div className="listing-photo"><span>Size chart image<small>Shown from the "Size chart" button on the product page</small></span><ImageInput label="Size chart image" value={productForm.sizeChartImage || ""} uploading={uploadingField === "product-size-chart"} onChange={(value) => setProductForm({ ...productForm, sizeChartImage: value })} onUpload={(file) => uploadImage(file, "product-size-chart", (url) => setProductForm((current) => ({ ...current, sizeChartImage: url })))} /></div>
-                <div className="listing-photo"><span>Main photo</span><ImageInput label="Main photo" value={productForm.image || ""} uploading={uploadingField === "product-image"} onChange={(value) => setProductForm({ ...productForm, image: value })} onUpload={(file) => uploadImage(file, "product-image", (url) => setProductForm((current) => ({ ...current, image: url })))} /></div>
-                <div className="listing-photo"><span>Second photo <small>Shown when the mouse moves over the product</small></span><ImageInput label="Second photo" value={productForm.hoverImage || ""} uploading={uploadingField === "product-hover"} onChange={(value) => setProductForm({ ...productForm, hoverImage: value })} onUpload={(file) => uploadImage(file, "product-hover", (url) => setProductForm((current) => ({ ...current, hoverImage: url })))} /></div>
+                <div className="listing-photo"><span>Size chart image<small>Shown from the "Size chart" button on the product page</small></span><ImageInput label="Size chart image" value={productForm.sizeChartImage || ""} uploading={uploadingField === "product-size-chart"} onChange={(value) => setProductForm({ ...productForm, sizeChartImage: value })} onUpload={(file) => uploadImage(file, "product-size-chart", (url) => setProductForm((current) => ({ ...current, sizeChartImage: url })))} /><ProductVisibilityControl field="sizeChartImage" label="Size chart image" productForm={productForm} setProductForm={setProductForm} /></div>
+                <div className="listing-photo"><span>Main photo</span><ImageInput label="Main photo" value={productForm.image || ""} uploading={uploadingField === "product-image"} onChange={(value) => setProductForm({ ...productForm, image: value })} onUpload={(file) => uploadImage(file, "product-image", (url) => setProductForm((current) => ({ ...current, image: url })))} /><ProductVisibilityControl field="mainPhoto" label="Main photo" productForm={productForm} setProductForm={setProductForm} /></div>
+                <div className="listing-photo"><span>Second photo <small>Shown when the mouse moves over the product</small></span><ImageInput label="Second photo" value={productForm.hoverImage || ""} uploading={uploadingField === "product-hover"} onChange={(value) => setProductForm({ ...productForm, hoverImage: value })} onUpload={(file) => uploadImage(file, "product-hover", (url) => setProductForm((current) => ({ ...current, hoverImage: url })))} /><ProductVisibilityControl field="secondPhoto" label="Second photo" productForm={productForm} setProductForm={setProductForm} /></div>
                 {[0, 1, 2, 3].map((index) => (
-                  <div className="listing-photo" key={index}><span>Extra photo {index + 3}<small>Shown inside the product gallery</small></span><ImageInput label={`Photo ${index + 3}`} value={String(productForm.mediaText || "").split("\n")[index] || ""} uploading={uploadingField === `product-extra-${index}`} onChange={(value) => setProductForm((current) => { const extra = String(current.mediaText || "").split("\n"); extra[index] = value; return { ...current, mediaText: extra.join("\n") }; })} onUpload={(file) => uploadImage(file, `product-extra-${index}`, (url) => setProductForm((current) => { const extra = String(current.mediaText || "").split("\n"); extra[index] = url; return { ...current, mediaText: extra.join("\n") }; }))} /></div>
+                  <div className="listing-photo" key={index}><span>Extra photo {index + 3}<small>Shown inside the product gallery</small></span><ImageInput label={`Photo ${index + 3}`} value={String(productForm.mediaText || "").split("\n")[index] || ""} uploading={uploadingField === `product-extra-${index}`} onChange={(value) => setProductForm((current) => { const extra = String(current.mediaText || "").split("\n"); extra[index] = value; return { ...current, mediaText: extra.join("\n") }; })} onUpload={(file) => uploadImage(file, `product-extra-${index}`, (url) => setProductForm((current) => { const extra = String(current.mediaText || "").split("\n"); extra[index] = url; return { ...current, mediaText: extra.join("\n") }; }))} /><ProductVisibilityControl field="extraPhotos" label="Extra photos" productForm={productForm} setProductForm={setProductForm} /></div>
                 ))}
               </fieldset>
               <fieldset className="listing-section listing-options">
@@ -849,24 +854,24 @@ export default function AdminDashboard() {
                 {(productForm.variants || []).map((variant, index) => (
                   <div className="listing-variant" key={index}>
                     <div className="listing-variant-head"><strong>Option {index + 1}</strong><button className="admin-secondary" type="button" disabled={Boolean(uploadingField)} onClick={() => setProductForm((current) => ({ ...current, variants: current.variants.filter((_, i) => i !== index) }))}>Remove option</button></div>
-                    {[["size", "Size", "e.g. S, M, L or Unstitched"], ["color", "Colour / Rang", "e.g. Maroon"], ["material", "Fabric / Kapra", "e.g. Khaddar"], ["sku", "Option code (optional)", "e.g. EW-001-M"], ["price", "Option price", "e.g. PKR 5,500"], ["stock", "Available pieces", "e.g. 5"]].map(([field, label, example]) => (
-                      <ListingField key={field} label={label}><input type={field === "stock" ? "number" : "text"} min={field === "stock" ? "0" : undefined} value={variant[field] ?? ""} placeholder={example} onChange={(e) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, [field]: e.target.value } : item) }))} /></ListingField>
+                    {[["size", "Size", "e.g. S, M, L or Unstitched", "size"], ["color", "Colour / Rang", "e.g. Maroon", "colour"], ["material", "Fabric / Kapra", "e.g. Khaddar", "fabric"], ["sku", "Option code (optional)", "e.g. EW-001-M", "optionCode"], ["price", "Option price", "e.g. PKR 5,500", "optionPrice"], ["stock", "Available pieces", "e.g. 5", "stock"]].map(([field, label, example, visibilityField]) => (
+                      <VariantVisibilityField key={field} field={visibilityField} label={label} variant={variant} index={index} setProductForm={setProductForm}><input type={field === "stock" ? "number" : "text"} min={field === "stock" ? "0" : undefined} value={variant[field] ?? ""} placeholder={example} onChange={(e) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, [field]: e.target.value } : item) }))} /></VariantVisibilityField>
                     ))}
-                    <div className="listing-photo"><span>Photo for this option (optional)</span><ImageInput label={`Option ${index + 1} photo`} value={variant.image || ""} uploading={uploadingField === `product-variant-${index}`} onChange={(value) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, image: value } : item) }))} onUpload={(file) => uploadImage(file, `product-variant-${index}`, (url) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, image: url } : item) })))} /></div>
+                    <div className="listing-photo"><span>Photo for this option (optional)</span><ImageInput label={`Option ${index + 1} photo`} value={variant.image || ""} uploading={uploadingField === `product-variant-${index}`} onChange={(value) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, image: value } : item) }))} onUpload={(file) => uploadImage(file, `product-variant-${index}`, (url) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, image: url } : item) })))} /><VariantVisibilityControl field="optionPhoto" label="Option photo" variant={variant} index={index} setProductForm={setProductForm} /></div>
                   </div>
                 ))}
-                <button className="admin-secondary" type="button" disabled={Boolean(uploadingField)} onClick={() => setProductForm((current) => ({ ...current, variants: [...(current.variants || []), { size: "", color: "", material: "", sku: "", price: "", stock: 0, image: "" }] }))}>+ Add size / colour option</button>
+                <button className="admin-secondary" type="button" disabled={Boolean(uploadingField)} onClick={() => setProductForm((current) => ({ ...current, variants: [...(current.variants || []), { size: "", color: "", material: "", sku: "", price: "", stock: 0, image: "", visibility: normalizeVariantVisibility() }] }))}>+ Add size / colour option</button>
               </fieldset>
               <fieldset className="listing-section">
                 <legend>Website display</legend>
-                <div className="listing-labels"><span>Labels on the product photo</span><label><input type="checkbox" checked={Boolean(productForm.isNew)} onChange={(e) => setProductForm({ ...productForm, isNew: e.target.checked })} /> New</label><label><input type="checkbox" checked={Boolean(productForm.bestSeller)} onChange={(e) => setProductForm({ ...productForm, bestSeller: e.target.checked })} /> Best seller</label></div>
-                <ListingField label="Show on website?"><select value={productForm.status} onChange={(e) => setProductForm({ ...productForm, status: e.target.value })}><option value="published">Yes — show now</option><option value="draft">Not yet — save as draft</option></select></ListingField>
-                <label className="listing-featured"><input type="checkbox" checked={Boolean(productForm.featured)} onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })} /> Highlight on homepage</label>
+                <div className="listing-labels"><span>Labels on the product photo</span><div className="listing-visibility-pair"><label><input type="checkbox" checked={Boolean(productForm.isNew)} onChange={(e) => setProductForm({ ...productForm, isNew: e.target.checked })} /> New label</label><ProductVisibilityControl field="newLabel" label="New label" productForm={productForm} setProductForm={setProductForm} /></div><div className="listing-visibility-pair"><label><input type="checkbox" checked={Boolean(productForm.bestSeller)} onChange={(e) => setProductForm({ ...productForm, bestSeller: e.target.checked })} /> Best seller label</label><ProductVisibilityControl field="bestSellerLabel" label="Best seller label" productForm={productForm} setProductForm={setProductForm} /></div></div>
+                <ProductVisibilityField field="showOnWebsite" label="Show on website?" productForm={productForm} setProductForm={setProductForm}><select value={productForm.status} onChange={(e) => setProductForm({ ...productForm, status: e.target.value })}><option value="published">Yes — show now</option><option value="draft">Not yet — save as draft</option></select></ProductVisibilityField>
+                <div className="listing-visibility-pair"><label className="listing-featured"><input type="checkbox" checked={Boolean(productForm.featured)} onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })} /> Featured</label><ProductVisibilityControl field="featured" label="Featured" productForm={productForm} setProductForm={setProductForm} /></div>
               </fieldset>
-              <details className="listing-advanced"><summary>Extra settings (optional)</summary><div className="listing-section">
-                <ListingField label="Website link name"><input value={productForm.slug || ""} onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })} placeholder="Leave blank — made from product name" /></ListingField>
-                <ListingField label="Display order"><input type="number" value={productForm.sortOrder} onChange={(e) => setProductForm({ ...productForm, sortOrder: e.target.value })} placeholder="Smaller number appears first" /></ListingField>
-                <ListingField label="Search words (optional)"><input value={productForm.tagsText || ""} onChange={(e) => setProductForm({ ...productForm, tagsText: e.target.value })} placeholder="e.g. winter, embroidered, khaddar" /></ListingField>
+              <details className="listing-advanced"><summary>Extra settings (optional)</summary><div className="listing-section listing-section-visibility">
+                <ProductVisibilityField field="websiteLinkName" label="Website link name" productForm={productForm} setProductForm={setProductForm}><input value={productForm.slug || ""} onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })} placeholder="Leave blank — made from product name" /></ProductVisibilityField>
+                <ProductVisibilityField field="displayOrder" label="Display order" productForm={productForm} setProductForm={setProductForm}><input type="number" value={productForm.sortOrder} onChange={(e) => setProductForm({ ...productForm, sortOrder: e.target.value })} placeholder="Smaller number appears first" /></ProductVisibilityField>
+                <ProductVisibilityField field="searchWords" label="Search words (optional)" productForm={productForm} setProductForm={setProductForm}><input value={productForm.tagsText || ""} onChange={(e) => setProductForm({ ...productForm, tagsText: e.target.value })} placeholder="e.g. winter, embroidered, khaddar" /></ProductVisibilityField>
               </div></details>
               <button className="listing-save" disabled={Boolean(uploadingField)}>{productForm.id ? "Save product changes" : "Add product"}</button>
             </form>
@@ -1115,6 +1120,26 @@ function ImageListEditor({ title, images, uploadingField, onAdd, onRemove, onCha
 
 function ListingField({ label, children, wide = false }) {
   return <label className={`listing-field${wide ? " listing-wide" : ""}`}><span>{label}</span>{children}</label>;
+}
+
+function VisibilitySelector({ field, value, onChange }) {
+  return <label className="listing-visibility"><span>Visible for</span><select aria-label={`Visibility for ${field}`} value={value} onChange={(event) => onChange(event.target.value)}>{visibilityOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
+}
+
+function ProductVisibilityControl({ field, label, productForm, setProductForm }) {
+  return <VisibilitySelector field={label} value={productForm.visibility?.[field] || "Both"} onChange={(value) => setProductForm((current) => ({ ...current, visibility: { ...normalizeProductVisibility(current.visibility), [field]: value } }))} />;
+}
+
+function VariantVisibilityControl({ field, label, variant, index, setProductForm }) {
+  return <VisibilitySelector field={label} value={variant.visibility?.[field] || "Both"} onChange={(value) => setProductForm((current) => ({ ...current, variants: current.variants.map((item, i) => i === index ? { ...item, visibility: { ...normalizeVariantVisibility(item.visibility), [field]: value } } : item) }))} />;
+}
+
+function ProductVisibilityField({ field, label, productForm, setProductForm, wide = false, children }) {
+  return <div className={`listing-field-group${wide ? " listing-wide" : ""}`}><ListingField label={label}>{children}</ListingField><ProductVisibilityControl field={field} label={label} productForm={productForm} setProductForm={setProductForm} /></div>;
+}
+
+function VariantVisibilityField({ field, label, variant, index, setProductForm, children }) {
+  return <div className="listing-field-group"><ListingField label={label}>{children}</ListingField><VariantVisibilityControl field={field} label={label} variant={variant} index={index} setProductForm={setProductForm} /></div>;
 }
 
 function ImageInput({ label, value, onChange, onUpload, uploading, showLabel = false }) {

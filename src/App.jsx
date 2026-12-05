@@ -13,8 +13,8 @@ import useSiteRoute from "./useSiteRoute.js";
 import { withLoading } from "./loading-state.js";
 import AdminDashboard from "./AdminDashboard.jsx";
 import { discountPercent, fixedListingPrices, listingPrices } from "../shared/unstitched-offer.js";
-import { stitchingOptions } from "../shared/stitching.js";
 import ArticleDetails, { articlePrice, ColourName, StitchingOptionLabel } from "./ArticleDetails.jsx";
+import { productForType, visibleStitchingOptions } from "../shared/product-visibility.js";
 import ContactForm from "./ContactForm.jsx";
 import { routeSlug } from "../shared/route-slug.js";
 import { loadProduct } from "../shared/load-product.js";
@@ -101,6 +101,7 @@ function productDocToItem(product) {
   item.media = media.length ? media : [image, hoverImage].filter(Boolean);
   item.tags = product.tags || [];
   item.variants = product.variants || [];
+  item.visibility = product.visibility;
   item.stitchPrice = stitch.price;
   item.stitchRegularPrice = stitch.regularPrice;
   item.fixedStitchPrice = Boolean(fixedListingPrices(product, "Stitch"));
@@ -555,41 +556,45 @@ function SaleBar({ settings }) {
 }
 
 function ProductCard({ item, listing = false, stitching }) {
-  const [, name, slug, offerPrice, offerRegularPrice, image, hover] = item;
+  const visibleTypes = visibleStitchingOptions(item);
+  if (!visibleTypes.length) return null;
+  const selectedType = visibleTypes.includes(stitching) ? stitching : visibleTypes[0] || stitching || "Unstitch";
+  const displayItem = productForType(item, selectedType);
+  const [, name, slug, offerPrice, offerRegularPrice, image, hover] = displayItem;
   const productUrl = slugPath("shop", slug);
-  const stitched = stitching === "Stitch";
-  const price = stitched ? item.stitchPrice : offerPrice;
-  const old = stitched ? item.stitchRegularPrice : offerRegularPrice;
+  const stitched = selectedType === "Stitch";
+  const price = (stitched ? displayItem.stitchPrice : offerPrice) || displayItem.variants?.find((variant) => variant.price)?.price;
+  const old = stitched ? displayItem.stitchRegularPrice : offerRegularPrice;
   const discount = discountPercent(price, old);
-  const colors = [...new Map((item.variants || []).map((variant) => String(variant.color || "").trim()).filter(Boolean).map((color) => [color.toLowerCase(), color])).values()];
+  const colors = [...new Map((displayItem.variants || []).map((variant) => String(variant.color || "").trim()).filter(Boolean).map((color) => [color.toLowerCase(), color])).values()];
   return (
     <div className="reveal">
-    <a className={`product-card ${listing ? "catalog-card" : ""}`} href={stitching ? productUrl + "?stitching=" + stitching : productUrl}>
+    <a className={`product-card ${listing ? "catalog-card" : ""}`} href={productUrl + "?stitching=" + selectedType}>
       <div className="product-media">
         {image ? <img src={image} alt={name} /> : <div className="media-placeholder">No image</div>}
         {hover && hover !== image && <img src={hover} alt={name} />}
-        {item.isNew && <div className="tag tag-new">New</div>}
-        {item.bestSeller && <div className="tag tag-best">Best seller</div>}
+        {displayItem.isNew && <div className="tag tag-new">New</div>}
+        {displayItem.bestSeller && <div className="tag tag-best">Best seller</div>}
         {listing && <span className="quick-add">Choose options</span>}
       </div>
       <div className="product-info">
         {listing ? (
           <>
             <h3>{name}</h3>
-            <small>{item.category || "EasternWestern New In"}</small>
-            <div className="price-row">{discount > 0 && <s>Regular price {formatPKR(old)}</s>}<b>{formatPKR(price)}</b>{discount > 0 && <span>{discount}% OFF</span>}</div>
+            <small>{displayItem.category || "EasternWestern New In"}</small>
+            {price && <div className="price-row">{discount > 0 && <s>Regular price {formatPKR(old)}</s>}<b>{formatPKR(price)}</b>{discount > 0 && <span>{discount}% OFF</span>}</div>}
           </>
         ) : (
           <>
             <h3>{name}</h3>
-            <div>{discount > 0 && <s>{formatPKR(old)}</s>} <b>{formatPKR(price)}</b>{discount > 0 && <small>{discount}% OFF</small>}</div>
+            {price && <div>{discount > 0 && <s>{formatPKR(old)}</s>} <b>{formatPKR(price)}</b>{discount > 0 && <small>{discount}% OFF</small>}</div>}
           </>
         )}
       </div>
       {colors.length > 0 && <p className="card-colours"><span>Colour:</span> {colors.join(", ")}</p>}
     </a>
-    <div className="card-stitching" role="group" aria-label={name + " stitching options"}>
-      {stitchingOptions.map((option) => <a key={option} href={productUrl + "?stitching=" + option}><StitchingOptionLabel product={item} option={option} /></a>)}
+    <div className="card-stitching" role="group" aria-label={(name || "Product") + " stitching options"}>
+      {visibleTypes.map((option) => <a key={option} href={productUrl + "?stitching=" + option}><StitchingOptionLabel product={productForType(item, option)} option={option} /></a>)}
     </div>
     </div>
   );

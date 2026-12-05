@@ -21,6 +21,7 @@ import { storeImage } from "./image-storage.js";
 import { createCustomerMailer, statusEmails } from "./customer-email.js";
 import { priceOrderItems } from "./order-pricing.js";
 import { cleanSizeChart } from "../shared/size-chart.js";
+import { normalizeProductVisibility, normalizeVariantVisibility } from "../shared/product-visibility.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -563,6 +564,7 @@ function cleanVariants(value) {
     price: String(variant.price || "").trim(),
     stock: Number(variant.stock) || 0,
     image: String(variant.image || "").trim(),
+    visibility: normalizeVariantVisibility(variant.visibility),
   })).filter((variant) => variant.size || variant.color || variant.sku || variant.material);
 }
 
@@ -595,6 +597,7 @@ function productPayload(body) {
     media: [...new Set([image, hoverImage, ...media].filter(Boolean))],
     tags: cleanStringArray(body.tags),
     variants: cleanVariants(body.variants),
+    visibility: normalizeProductVisibility(body.visibility),
     description: body.description || "",
     ...Object.fromEntries(["fabric", "care", "shippingTime", "sizeChart", "sizeChartImage"].map(field => [field, String(body[field] || "").trim()])),
     sizeChartTable: cleanSizeChart(body.sizeChartTable),

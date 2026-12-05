@@ -13,7 +13,7 @@ Create a MySQL database and user under Databases → Management. Set these **ser
 
 Alternatively set `DATABASE_URL=mysql://user:percent-encoded-password@host:3306/database`. It takes precedence over individual variables. Use `DB_SSL=true` only with a remote server providing a trusted certificate. Never commit real credentials.
 
-The API creates its own tables. Database failures return HTTP 503; a configured database never silently falls back to local JSON files. Local JSON mode remains available only for development without MySQL configuration.
+The API creates its own tables. Product and option visibility settings are stored inside the existing product JSON documents; older records and missing settings default to `Both`, so no SQL table migration is needed. Database failures return HTTP 503; a configured database never silently falls back to local JSON files. Local JSON mode remains available only for development without MySQL configuration.
 
 ## One-time MongoDB migration
 
