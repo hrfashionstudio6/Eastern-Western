@@ -6,6 +6,20 @@ import { formatPKR, priceAmount } from "../shared/money.js";
 import { descriptionSections, matchingVariant, splitSizes } from "../shared/article-options.js";
 import { isVisibleForType, productForType, visibleStitchingOptions } from "../shared/product-visibility.js";
 
+const measuredTwoPieceArticles = new Set(["afreen", "gul-angan", "falak-noor", "angan", "gulnaar", "sunehri-shaam", "andaaz"]);
+
+function UnstitchedMeasurements() {
+  return <table className="size-chart-table">
+    <thead><tr><th scope="col">Measurements</th><th scope="col">Width (in)</th><th scope="col">Length (in)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Shirt front</th><td>28</td><td>36</td></tr>
+      <tr><th scope="row">Shirt back</th><td>28</td><td>36</td></tr>
+      <tr><th scope="row">Sleeve block</th><td>24</td><td>24</td></tr>
+      <tr><th scope="row">Trouser</th><td>45</td><td>40</td></tr>
+    </tbody>
+  </table>;
+}
+
 export function StitchingOptionLabel({ product, option, variant }) {
   const regularPrice = option === "Stitch" ? product.stitchRegularPrice : product[4];
   const discount = discountPercent(articlePrice(product, option, variant), regularPrice);
@@ -71,6 +85,7 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
   const sections = descriptionSections(displayProduct[7]);
   // The article's colours lead its details, as listed in the product sheet.
   const productDetails = [colors.length && "Colour: " + colors.join(", "), sections.details].filter(Boolean).join("\n\n");
+  const showMeasurements = !stitched && measuredTwoPieceArticles.has(product[2]);
   const careVisible = isVisibleForType(product.visibility?.careInstructions, activeStitching);
   const care = careVisible ? displayProduct.care || sections.care : "";
   const gallery = [...new Set([displayProduct[5], displayProduct[6], ...(displayProduct.media || []), ...variants.map(variant => variant.image)].filter(Boolean))];
@@ -167,9 +182,10 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
         </div>
 
         <div className="pdp-details">
-          {productDetails && <details open><summary>Product details<span aria-hidden="true">+</span></summary><DetailText text={productDetails} /></details>}
+          {showMeasurements && <UnstitchedMeasurements />}
+          {!showMeasurements && productDetails && <details open><summary>Product details<span aria-hidden="true">+</span></summary><DetailText text={productDetails} /></details>}
           {(fabric || care) && <details><summary>Fabric & care<span aria-hidden="true">+</span></summary>{fabric && <p className="pdp-care-fabric">{fabric}</p>}{care && <DetailText text={care} />}</details>}
-          {sections.styling && <details><summary>Styling notes<span aria-hidden="true">+</span></summary><DetailText text={sections.styling} /></details>}
+          {!showMeasurements && sections.styling && <details><summary>Styling notes<span aria-hidden="true">+</span></summary><DetailText text={sections.styling} /></details>}
           {stitched && displayProduct.sizeChart && <details><summary>Size guide<span aria-hidden="true">+</span></summary><DetailText text={displayProduct.sizeChart} /></details>}
           {displayProduct.shippingTime && <details><summary>Delivery information<span aria-hidden="true">+</span></summary><DetailText text={displayProduct.shippingTime} /></details>}
         </div>
