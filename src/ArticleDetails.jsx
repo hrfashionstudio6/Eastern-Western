@@ -54,13 +54,15 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
   const [zoomOpen, setZoomOpen] = useState(false);
   const dialog = useRef(null);
   const sizeDialog = useRef(null);
+  const stitched = activeStitching === "Stitch";
+  const selectedSize = stitched ? selection.size : "";
   const chartSections = displayProduct.sizeChartTable?.sections || [];
   const hasSizeChart = chartSections.length > 0 || Boolean(displayProduct.sizeChartImage);
   const colors = [...new Set(variants.map(variant => String(variant.color || "").trim()).filter(Boolean))];
-  const sizes = [...new Set(variants.flatMap(variant => splitSizes(variant.size)))];
-  const index = matchingVariant(variants, selection.color, selection.size, displayProduct);
+  const sizes = stitched ? [...new Set(variants.flatMap(variant => splitSizes(variant.size)))] : [];
+  const index = matchingVariant(variants, selection.color, selectedSize, displayProduct);
   const variant = variants[index];
-  const stitched = activeStitching === "Stitch";
+
   const price = articlePrice(displayProduct, activeStitching, variant);
   const priceVisible = Boolean(price);
   const oldPrice = priceAmount(stitched ? displayProduct.stitchRegularPrice : displayProduct[4]);
@@ -101,7 +103,7 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
     setImageIndex(0);
   };
   const selectColor = color => {
-    const keepSize = selection.size && matchingVariant(variants, color, selection.size, displayProduct) >= 0;
+    const keepSize = selectedSize && matchingVariant(variants, color, selection.size, displayProduct) >= 0;
     const nextSize = keepSize ? selection.size : "";
     setSelection({ color, size: nextSize });
     setQuantity(1);
@@ -115,8 +117,8 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
   const nextPhoto = direction => setImageIndex(current => (current + direction + gallery.length) % gallery.length);
   const addToCart = (buyNow = false) => {
     if (!canAdd) return;
-    const chosen = variant ? { ...variant, size: selection.size || variant.size } : undefined;
-    onAddToCart(displayProduct, quantity, chosen, index + ":" + selection.size, buyNow, activeStitching);
+    const chosen = variant ? { ...variant, size: selectedSize } : undefined;
+    onAddToCart(displayProduct, quantity, chosen, index + ":" + selectedSize, buyNow, activeStitching);
   };
 
   return <section className="section product-detail-page">
@@ -147,7 +149,7 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
             {visibleTypes.map((option) => {
               const optionProduct = productForType(product, option);
               const optionVariants = optionProduct.variants || [];
-              const optionVariant = optionVariants[matchingVariant(optionVariants, selection.color, selection.size, optionProduct)];
+              const optionVariant = optionVariants[matchingVariant(optionVariants, selection.color, option === "Stitch" ? selection.size : "", optionProduct)];
               return <button type="button" key={option} aria-pressed={activeStitching === option} onClick={() => changeStitching(option)}><StitchingOptionLabel product={optionProduct} option={option} variant={optionVariant} /></button>;
             })}
           </div>
@@ -168,12 +170,12 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
           {productDetails && <details open><summary>Product details<span aria-hidden="true">+</span></summary><DetailText text={productDetails} /></details>}
           {(fabric || care) && <details><summary>Fabric & care<span aria-hidden="true">+</span></summary>{fabric && <p className="pdp-care-fabric">{fabric}</p>}{care && <DetailText text={care} />}</details>}
           {sections.styling && <details><summary>Styling notes<span aria-hidden="true">+</span></summary><DetailText text={sections.styling} /></details>}
-          {displayProduct.sizeChart && <details><summary>Size guide<span aria-hidden="true">+</span></summary><DetailText text={displayProduct.sizeChart} /></details>}
+          {stitched && displayProduct.sizeChart && <details><summary>Size guide<span aria-hidden="true">+</span></summary><DetailText text={displayProduct.sizeChart} /></details>}
           {displayProduct.shippingTime && <details><summary>Delivery information<span aria-hidden="true">+</span></summary><DetailText text={displayProduct.shippingTime} /></details>}
         </div>
       </div>
     </div>
-    {hasSizeChart && <dialog ref={sizeDialog} className="pdp-size-chart" aria-label={"Size chart for " + (displayProduct[1] || "product")} onClick={event => { if (event.target === event.currentTarget) sizeDialog.current.close(); }}>
+    {stitched && hasSizeChart && <dialog ref={sizeDialog} className="pdp-size-chart" aria-label={"Size chart for " + (displayProduct[1] || "product")} onClick={event => { if (event.target === event.currentTarget) sizeDialog.current.close(); }}>
       <div className="pdp-size-chart-content">
         <div className="pdp-zoom-toolbar"><span>Size chart{displayProduct[1] ? " · " + displayProduct[1] : ""}</span><button type="button" onClick={() => sizeDialog.current.close()} aria-label="Close size chart">✕</button></div>
         {chartSections.map((section) => <table className="size-chart-table" key={section.title}>
