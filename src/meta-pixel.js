@@ -22,10 +22,20 @@ function pixel() {
         queue.queue = [];
         window.fbq = queue;
         window._fbq = queue;
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-        document.head.appendChild(script);
+        const load = (retry) => {
+          const script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          script.onerror = () => {
+            if (!retry || window.fbq !== queue || queue.callMethod) return;
+            window.setTimeout(() => {
+              if (window.fbq !== queue || queue.callMethod || window.location.pathname.startsWith('/admin')) return;
+              try { load(false); } catch { /* Tracking is optional. */ }
+            }, 2000);
+          };
+          document.head.appendChild(script);
+        };
+        load(true);
       }
       // Send only the explicit commerce fields below; do not infer customer details.
       window.fbq('set', 'autoConfig', false, META_PIXEL_ID);

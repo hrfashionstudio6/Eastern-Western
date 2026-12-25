@@ -326,13 +326,13 @@ function CheckoutPage({ items, customerAccount, customerToken, onQty, onRemove, 
 
   const submitOrder = (event) => {
     event.preventDefault();
-    return withLoading("Placing your order…", () => submitOrderAction(event));
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    return withLoading("Placing your order…", () => submitOrderAction(fields));
   };
-  const submitOrderAction = async (event) => {
-    event.preventDefault();
+  const submitOrderAction = async (fields) => {
     if (submittingOrder.current) return;
     let delivery;
-    try { delivery = checkoutCustomer(customer, customerAccount); }
+    try { delivery = checkoutCustomer(fields, customerAccount); }
     catch (error) { setOrderMessage(error.message); return; }
     if (paymentMethod !== "Cash on Delivery" && !paymentProofUrl) {
       setOrderMessage("Upload payment proof first");

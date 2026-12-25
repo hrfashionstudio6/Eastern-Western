@@ -38,6 +38,21 @@ test('does not send events from admin, preview hosts or incomplete orders', asyn
   assert.deepEqual(calls, []);
 });
 
+test('a temporary script failure retries once, preserving one purchase and one init', async () => {
+  const { pixel, scripts } = await setup('easternwestern.net');
+  delete window.fbq;
+  window.setTimeout = fn => fn();
+  pixel.trackPageView('/shop/afreen');
+  scripts[0].onerror();
+  scripts[1].onerror();
+  assert.equal(scripts.length, 2);
+  const order = { orderNo: 'EW-retry', items: [{ slug: 'afreen', price: 3599 }], subtotal: 3599 };
+  pixel.trackPurchase(order);
+  pixel.trackPurchase(order);
+  assert.equal(window.fbq.queue.filter(args => args[0] === 'init').length, 1);
+  assert.equal(window.fbq.queue.filter(args => args[2] === 'Purchase').length, 1);
+});
+
 test('pixel blocking never breaks shopping', async () => {
   const { pixel } = await setup();
   window.fbq = () => { throw Error('blocked'); };
