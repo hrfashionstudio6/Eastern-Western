@@ -1,3 +1,4 @@
+import { trackViewContent } from "./meta-pixel.js";
 import { discountPercent } from "../shared/unstitched-offer.js";
 import { stitchingOptions } from "../shared/stitching.js";
 import { whatsappLink } from "../shared/storefront.js";
@@ -78,7 +79,16 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
   const variant = variants[index];
 
   const price = articlePrice(displayProduct, activeStitching, variant);
+  const sizeOptions = useRef(null);
   const priceVisible = Boolean(price);
+  useEffect(() => {
+    if (priceVisible) trackViewContent(product, price);
+  }, [product, price, priceVisible]);
+  const focusSizes = () => {
+    const first = sizeOptions.current?.querySelector("button:not(:disabled)");
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "center" });
+  };
   const oldPrice = priceAmount(stitched ? displayProduct.stitchRegularPrice : displayProduct[4]);
   const discount = oldPrice > priceAmount(price) ? Math.round((1 - priceAmount(price) / oldPrice) * 100) : 0;
   const fabric = variant?.material || displayProduct.fabric || "";
@@ -169,16 +179,16 @@ export default function ArticleDetails({ product, onAddToCart, contactUrl = what
             })}
           </div>
         </fieldset>}
-        {sizes.length > 0 && <fieldset className="pdp-option"><legend>Size {selection.size && <span>— {selection.size}</span>}</legend><div className="pdp-sizes">{sizes.map(size => {
+        {sizes.length > 0 && <fieldset ref={sizeOptions} className="pdp-option"><legend>Size {selection.size && <span>— {selection.size}</span>}</legend><div className="pdp-sizes">{sizes.map(size => {
           const available = matchingVariant(variants, selection.color, size, displayProduct) >= 0;
           return <button type="button" key={size} aria-pressed={selection.size === size} disabled={!available} onClick={() => selectSize(size)}>{size}</button>;
         })}</div><div className="pdp-size-help"><span>{needsSize ? "Choose your size" : "Selected size: " + selection.size}</span><span className="pdp-size-links">{hasSizeChart && <button type="button" className="pdp-size-chart-link" onClick={() => sizeDialog.current?.showModal()}>Size chart</button>}<a href={contactUrl} target="_blank" rel="noopener noreferrer">Need help with size?</a></span></div></fieldset>}
 
         <div className="pdp-purchase" data-float-clear>
           <div className="pdp-quantity-label">Quantity</div>
-          <div className="pdp-purchase-controls"><div className="pdp-quantity"><button type="button" disabled={quantity <= 1} onClick={() => setQuantity(current => Math.max(1, current - 1))} aria-label="Decrease quantity">−</button><output aria-label="Quantity" aria-live="polite">{quantity}</output><button type="button" onClick={() => setQuantity(current => current + 1)} aria-label="Increase quantity">+</button></div><button type="button" className="pdp-add" disabled={!canAdd} onClick={() => addToCart()}>{needsSize ? "Select a size" : "Add to cart"}</button></div>
-          <button type="button" className="pdp-buy-now" disabled={!canAdd} onClick={() => addToCart(true)}>{needsSize ? "Choose a size to buy" : "Buy now"}</button>
-          <p className="pdp-payment">Prices in PKR <span aria-hidden="true">·</span> Cash on Delivery</p>
+          <div className="pdp-purchase-controls"><div className="pdp-quantity"><button type="button" disabled={quantity <= 1} onClick={() => setQuantity(current => Math.max(1, current - 1))} aria-label="Decrease quantity">−</button><output aria-label="Quantity" aria-live="polite">{quantity}</output><button type="button" onClick={() => setQuantity(current => current + 1)} aria-label="Increase quantity">+</button></div><button type="button" className="pdp-add" disabled={!canAdd && !needsSize} onClick={needsSize ? focusSizes : () => addToCart()}>{needsSize ? "Select a size" : "Add to cart"}</button></div>
+          <button type="button" className="pdp-buy-now" disabled={!canAdd && !needsSize} onClick={needsSize ? focusSizes : () => addToCart(true)}>{needsSize ? "Choose a size to buy" : "Buy now"}</button>
+          <p className="pdp-payment">Cash on Delivery <span aria-hidden="true">·</span> Free shipping in Pakistan</p>
         </div>
 
         <div className="pdp-details">

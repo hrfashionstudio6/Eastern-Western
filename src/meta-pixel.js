@@ -70,11 +70,11 @@ export function trackPageView(route) {
   if (send('PageView')) { lastPage = path; lastContent = ''; }
 }
 
-export function trackViewContent(product) {
+export function trackViewContent(product, displayedPrice = product?.[3]) {
   if (!product) return;
   if (typeof window !== 'undefined') trackPageView(window.location.pathname);
   if (lastContent === product[2]) return;
-  if (send('ViewContent', commerceData([{ slug: product[2], price: product[3], qty: 1 }]))) lastContent = product[2];
+  if (send('ViewContent', commerceData([{ slug: product[2], price: displayedPrice, qty: 1 }]))) lastContent = product[2];
 }
 
 export function trackAddToCart(item, quantity) {

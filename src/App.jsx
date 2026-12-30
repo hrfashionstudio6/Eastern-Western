@@ -1,6 +1,6 @@
 import { pageSeo, seoHead } from "../shared/seo.js";
 import { checkoutCustomer } from "../shared/checkout-customer.js";
-import { trackPageView, trackViewContent, trackAddToCart, trackCheckout, trackPurchase } from "./meta-pixel.js";
+import { trackPageView, trackAddToCart, trackCheckout, trackPurchase } from "./meta-pixel.js";
 import Header from "./StoreHeader.jsx";
 import CustomerCarePage from "./CustomerCarePage.jsx";
 import { customerCareLinks, customerCarePages } from "../shared/customer-care.js";
@@ -908,7 +908,7 @@ function ProductPage({ slug, products, onAddToCart, contactUrl }) {
     return () => controller.abort();
   }, [slug, existingProduct, retry]);
   const product = existingProduct || loaded;
-  useEffect(() => { trackViewContent(product); }, [product]);
+
   if (!product && loading) return <section className="section article-load" role="status"><span className="work-loading-spinner" /><p>Loading article…</p></section>;
   if (!product && error) return <section className="section article-load" role="alert"><p>{error}</p><button className="btn btn-dark" onClick={() => setRetry(value => value + 1)}>Try again</button></section>;
   if (!product) return <><PageHero kicker="Shop" companion="No product" title="Product not found" text="Our available articles will appear here. Check back for new arrivals." image={hero} /></>;

@@ -59,3 +59,15 @@ test('pixel blocking never breaks shopping', async () => {
   assert.doesNotThrow(() => pixel.trackAddToCart({ slug: 'x', price: 100 }, 1));
   assert.doesNotThrow(() => pixel.trackPurchase({ orderNo: 'x', items: [{ slug: 'x', price: 100 }], subtotal: 100 }));
 });
+
+test('product landing reports the displayed price only once per visit', async () => {
+  const { calls, pixel } = await setup('easternwestern.net');
+  const product = [null, null, 'afreen', 3599];
+  pixel.trackViewContent(product, 'PKR 5,200');
+  pixel.trackViewContent(product, 3599);
+  pixel.trackPageView('/shop');
+  pixel.trackViewContent(product);
+  const views = calls.filter(c => c[2] === 'ViewContent');
+  assert.deepEqual(views.map(c => c[3].value), [5200, 3599]);
+  assert.equal(views[0][3].contents[0].item_price, 5200);
+});
