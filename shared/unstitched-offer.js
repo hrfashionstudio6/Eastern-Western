@@ -13,7 +13,10 @@ const offerPrices = {
 export function unstitchedOffer(product) {
   const name = String(product.name || "").trim().toLowerCase();
   const price = Object.hasOwn(offerPrices, name) ? offerPrices[name] : pieceCount(product) === "2" ? 3599 : null;
-  return price === null ? null : { price, regularPrice: Math.round(price / 0.9 * 100) / 100 };
+  if (price === null) return null;
+  // Preserve the original list price from the previous 10% offer.
+  const regularPrice = Math.round(price / 0.9 * 100) / 100;
+  return { price: Math.round(regularPrice * 80) / 100, regularPrice };
 }
 
 const stitchedOfferArticles = new Set([
@@ -23,7 +26,12 @@ const stitchedOfferArticles = new Set([
 ]);
 
 export function fixedListingPrices(product, stitching) {
-  if (stitching !== "Stitch") return product.unstitchPricing ?? unstitchedOffer(product);
+  if (stitching !== "Stitch") {
+    const saved = product.unstitchPricing;
+    if (!saved) return unstitchedOffer(product);
+    if (discountPercent(saved.price, saved.regularPrice) !== 10) return saved;
+    return { ...saved, price: Math.round(priceAmount(saved.regularPrice) * 80) / 100 };
+  }
   const name = String(product.name || "").trim().toLowerCase();
   const saved = product.stitchPricing;
   // The confirmed launch offer replaces Gul Angan’s previous admin price.
