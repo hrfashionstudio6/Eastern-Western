@@ -39,17 +39,17 @@ test("checkout uses each saved stitching price ahead of variant and launch price
   assert.deepEqual(priceOrderItems(items, () => product).map(({ price }) => price), [3700, 7100]);
 });
 
-test("stitched launch price is 25% off the regular price, including paise", () => {
+test("stitched launch price is 30% off the regular price, including paise", () => {
   const product = { ...products[0], oldPrice: "PKR 6,999" };
   const [item] = priceOrderItems([{ slug: product.slug, stitching: "Stitch", color: "Warm Ivory" }], () => product);
-  assert.equal(item.price, 5249.25);
+  assert.equal(item.price, 4899.30);
 });
 
-test("New Year sale preserves list prices and prices unstitched orders at 20% off", () => {
+test("New Year sale preserves list prices and prices unstitched orders at 15% off", () => {
   const product = { slug: "gulnaar", name: "Gulnaar", sku: "EWP-04 / 2 Piece", oldPrice: 7599 };
   const order = [{ slug: product.slug, stitching: "Unstitch", price: 3599 }];
-  assert.equal(priceOrderItems(order, () => product)[0].price, 3199.11);
+  assert.equal(priceOrderItems(order, () => product)[0].price, 3399.06);
   product.unstitchPricing = { regularPrice: 3998.89, price: 3599 };
-  assert.equal(priceOrderItems(order, () => product)[0].price, 3199.11);
-  assert.equal(priceOrderItems([{...order[0], stitching: "Stitch"}], () => product)[0].price, 5699.25);
+  assert.equal(priceOrderItems(order, () => product)[0].price, 3399.06);
+  assert.equal(priceOrderItems([{...order[0], stitching: "Stitch"}], () => product)[0].price, 5319.30);
 });

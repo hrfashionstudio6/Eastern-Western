@@ -14,5 +14,5 @@ test("WhatsApp uses the business number and prepares a draft without sending it"
 test("removed pages redirect without matching shop and admin routes", () => {
   for (const path of ["/about", "/about/", "/blog", "/blog/style-guide", "/contact"]) assert.equal(removedStorePath.test(path), true);
   for (const path of ["/", "/shop", "/shop/contact-print", "/admin", "/bags", "/fragrance"]) assert.equal(removedStorePath.test(path), false);
-  assert.equal(LAUNCH_OFFER_TEXT, "New Year Sale — Unstitched 20% OFF | Stitched 25% OFF");
+  assert.equal(LAUNCH_OFFER_TEXT, "New Year Sale — Unstitched 15% OFF | Stitched 30% OFF");
 });

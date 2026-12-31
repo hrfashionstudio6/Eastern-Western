@@ -11,7 +11,7 @@ const templateContent = {
     heroTitle: "Premium wear\nfor modern living",
     heroText: "Discover our new range of soft clothes made for your daily look and your best days with the finest fabrics.",
     offerEnabled: true,
-    offerText: "New Year Sale — Unstitched 20% OFF | Stitched 25% OFF",
+    offerText: "New Year Sale — Unstitched 15% OFF | Stitched 30% OFF",
     footerText: "A sophisticated e-commerce template designed for modern and minimalist brands.",
     contactEmail: "test@gmail.com",
     contactPhone: "+001 234 567 890",

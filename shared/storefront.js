@@ -1,4 +1,4 @@
-export const LAUNCH_OFFER_TEXT = "New Year Sale — Unstitched 20% OFF | Stitched 25% OFF";
+export const LAUNCH_OFFER_TEXT = "New Year Sale — Unstitched 15% OFF | Stitched 30% OFF";
 export const removedStorePath = /^\/(?:about|blog|contact)(?:\/.*)?\/?$/;
 export function whatsappLink(phone = "+923035721398") {
   let digits = String(phone || "").replace(/\D/g, "");

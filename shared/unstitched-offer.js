@@ -16,7 +16,7 @@ export function unstitchedOffer(product) {
   if (price === null) return null;
   // Preserve the original list price from the previous 10% offer.
   const regularPrice = Math.round(price / 0.9 * 100) / 100;
-  return { price: Math.round(regularPrice * 80) / 100, regularPrice };
+  return { price: Math.round(regularPrice * 85) / 100, regularPrice };
 }
 
 const stitchedOfferArticles = new Set([
@@ -29,17 +29,20 @@ export function fixedListingPrices(product, stitching) {
   if (stitching !== "Stitch") {
     const saved = product.unstitchPricing;
     if (!saved) return unstitchedOffer(product);
-    if (discountPercent(saved.price, saved.regularPrice) !== 10) return saved;
-    return { ...saved, price: Math.round(priceAmount(saved.regularPrice) * 80) / 100 };
+    if (![10, 20].includes(discountPercent(saved.price, saved.regularPrice))) return saved;
+    return { ...saved, price: Math.round(priceAmount(saved.regularPrice) * 85) / 100 };
   }
   const name = String(product.name || "").trim().toLowerCase();
   const saved = product.stitchPricing;
   // The confirmed launch offer replaces Gul Angan’s previous admin price.
   const previousGulAnganPrice = name === "gul angan" && saved?.price === 6999 && saved.regularPrice === 7698 && !saved.editedAfterLaunchOffer;
-  if (saved && !previousGulAnganPrice) return saved;
+  if (saved && !previousGulAnganPrice) {
+    if (discountPercent(saved.price, saved.regularPrice) !== 25) return saved;
+    return { ...saved, price: Math.round(priceAmount(saved.regularPrice) * 70) / 100 };
+  }
   const regularPrice = priceAmount(product.oldPrice || product.compareAtPrice);
   if (!regularPrice || !stitchedOfferArticles.has(name)) return null;
-  return { price: Math.round(regularPrice * 75) / 100, regularPrice };
+  return { price: Math.round(regularPrice * 70) / 100, regularPrice };
 }
 
 export function listingPrices(product, stitching) {
