@@ -26,7 +26,7 @@ test("rejects unknown articles and clamps quantities", () => {
   assert.equal(priceOrderItems([{ slug: "angan", qty: 900 }], find)[0].qty, 50);
 });
 
-test("checkout uses each saved stitching price ahead of variant and launch prices", () => {
+test("checkout discounts each regular price, ignoring earlier offer and variant prices", () => {
   const product = {
     ...products[0],
     sku: "EWP-06 / 2 Piece",
@@ -36,7 +36,7 @@ test("checkout uses each saved stitching price ahead of variant and launch price
   const items = ["Unstitch", "Stitch"].map((stitching) => ({
     slug: product.slug, color: "Warm Ivory", stitching, price: 1,
   }));
-  assert.deepEqual(priceOrderItems(items, () => product).map(({ price }) => price), [3700, 7100]);
+  assert.deepEqual(priceOrderItems(items, () => product).map(({ price }) => price), [3400, 5600]);
 });
 
 test("stitched launch price is 30% off the regular price, including paise", () => {
